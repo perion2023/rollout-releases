@@ -20,7 +20,7 @@ https://perion2023.github.io/rollout-releases/ — use **Add to Home Screen** fo
 Every push to `main` runs `.github/workflows/build.yml`, which:
 
 - wraps `www/` (the game) in an Android app with [Capacitor](https://capacitorjs.com),
-- sets the app icon and splash screen from `android-res/` and `assets/`,
+- sets the app icon and splash screen from `android-res/`,
 - numbers the build, signs the APK and publishes it as a new GitHub release,
 - deploys `www/` to GitHub Pages.
 

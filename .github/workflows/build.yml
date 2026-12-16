@@ -45,12 +45,7 @@ jobs:
       - name: App icon, splash screen and version
         run: |
           RES=android/app/src/main/res
-          cp -r android-res/* $RES/
-          sed -i 's/#FFFFFF/#000000/I' $RES/values/ic_launcher_background.xml || true
-          for f in $(find $RES -name 'splash.png'); do
-            size=$(identify -format '%wx%h' "$f")
-            convert assets/splash.png -resize "${size}^" -gravity center -extent "$size" "$f"
-          done
+          cp -r android-res/* $RES/   # icons, splash screens, icon background colour
           sed -i "s/versionCode [0-9]*/versionCode $BUILD/" android/app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.$BUILD\"/" android/app/build.gradle
 
