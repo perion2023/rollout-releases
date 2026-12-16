@@ -36,7 +36,8 @@ jobs:
         run: npm ci
 
       - name: Stamp build number
-        run: echo "{ \"build\": $BUILD }" > www/version.json
+        run: |
+          echo "{ \"build\": $BUILD }" > www/version.json
 
       - name: Create Android project
         run: npx cap add android
@@ -94,7 +95,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: echo "{ \"build\": ${{ github.run_number }} }" > www/version.json
+      - run: |
+          echo "{ \"build\": ${{ github.run_number }} }" > www/version.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
