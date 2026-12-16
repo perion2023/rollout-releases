@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" type="image/png" href="icons/icon-64.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -89,6 +89,8 @@ kbd{font:600 12px 'Chakra Petch',sans-serif;border:1px solid rgba(255,255,255,.2
 @media(max-height:520px){#menu{overflow-y:auto;gap:8px;padding-top:10px;padding-bottom:10px}#missions,.keys,.sub,#modeDesc,#forMira{display:none}.top .pill,.top #gfx,.top .icon{height:40px}.hero{gap:8px}h1{font-size:44px}.seg button{height:34px}.pickers{grid-template-columns:1fr 1fr;gap:8px}.picker{min-height:62px;padding:4px;grid-template-columns:44px 1fr 44px}.arr{min-height:50px}.pinfo b{font-size:17px}.pinfo span{font-size:12px}.dots{display:none}.mid{flex:0 0 auto}}
 
 #hud{pointer-events:none}
+/* keep buttons and readouts clear of camera holes and rounded corners */
+#menu,#hud,#over,#pause{left:env(safe-area-inset-left,0px);right:env(safe-area-inset-right,0px)}
 #score{position:absolute;top:clamp(10px,2.4vh,24px);left:50%;transform:translateX(-50%);text-align:center;line-height:1}
 #scoreN{font-size:clamp(52px,8vw,82px);font-weight:700;color:#fff;text-shadow:0 0 26px color-mix(in srgb,var(--accent) 75%,transparent),0 3px 0 rgba(0,0,0,.35);font-variant-numeric:tabular-nums}
 #scoreBest{display:block;font-size:12px;letter-spacing:.22em;color:var(--dim);text-shadow:0 1px 3px #000;margin-top:6px;font-weight:700}
@@ -302,7 +304,7 @@ body.calm #rewind{display:block}
 </section>
 
 <svg id="crack" viewBox="0 0 100 100" preserveAspectRatio="none"><g fill="none" stroke="rgba(255,255,255,.75)" stroke-width=".25"><path d="M52 48 30 20 22 4M52 48 76 14 80 2M52 48 90 40 100 44M52 48 70 80 74 100M52 48 20 70 0 78M52 48 44 90M30 20 14 26M76 14 90 22M70 80 86 86M20 70 18 88"/></g></svg>
-<div id="anr"><div class="w"><h3>Process system isn't responding</h3><button id="anrClose"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg>Close app</button><button id="anrWait"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2.2"/></svg>Wait</button></div></div>
+<div id="anr"><div class="w"><h3>Rollout isn't responding</h3><button id="anrClose"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg>Close app</button><button id="anrWait"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2.2"/></svg>Wait</button></div></div>
 <div id="nr"><div class="w"><div class="tb"><i></i>Rollout<button id="nrX" aria-label="Close">&#10005;</button></div><div class="bd"><h3>Rollout is not responding</h3><p>If you close the program, you might lose information.</p><button class="opt" id="nrClose">&rarr;&nbsp;Close the program</button><button class="opt sel" id="nrWait">&rarr;&nbsp;Wait for the program to respond</button></div></div></div>
 <div id="hblack"></div><div id="wEnd"></div><p id="walkHint"></p><canvas id="jump"></canvas><p id="hdlg"></p>
 <div id="noteCard"></div>
@@ -333,7 +335,7 @@ const store = {
 };
 
 /* ================= levels ================= */
-const BASEW = { holes:2.5, blocks:2.5, spikes:2, slant:1.5, ramp:3.5, kicker:2.5, tunnel:2.5, tube:3, barrel:1.5, halfpipe:1.5, shift:1.5, moving:1.5, drop:1.5, split:1.2, boost:1, crumble:2, wind:1.5, portal:1.5, rails:2, trail:2.5, bounce:1.5, spinner:1.5, skyflip:1.6 };
+const BASEW = { tilt:2.6, steps:2.2, zigzag:2.6, holes:2.5, blocks:2.5, spikes:2, slant:1.5, ramp:3.5, kicker:2.5, tunnel:2.5, tube:3, barrel:1.5, halfpipe:1.5, shift:1.5, moving:1.5, drop:1.5, split:1.2, boost:1, crumble:2, wind:1.5, portal:1.5, rails:2, trail:2.5, bounce:1.5, spinner:1.5, skyflip:1.6 };
 const W_ = o => Object.assign({}, BASEW, o);
 const MAPS = [
   { id:'neon', mirror:0.55, shadow:0, bloom:[1.05,0.55,0.55], name:'Neon Grid', desc:'The classic glowing drop', cost:0, track:0, scene:0, ground:null, ring:null, trees:null, glow:true,
@@ -1469,6 +1471,47 @@ const P = {
       if (d < 0.5) row();
     }
   },
+  // steep tiles of road, tipped hard left, then hard right
+  tilt(d) {
+    const a = 0.26 + 0.1 * d, n = 3 + rnd(2 + Math.round(d * 2)); let dir = rand() < 0.5 ? -1 : 1;
+    row({ roll:dir * a * 0.45 });
+    for (let i = 0; i < n; i++) {
+      const L = d > 0.45 && rand() < 0.5 ? FULL.map((v, k) => (dir > 0 ? k === 0 : k === N - 1) ? 0 : 1) : FULL; // the low edge breaks away
+      row({ roll:dir * a, lanes:L, gems:i % 2 ? [dir > 0 ? 3 : 1] : [] }); row({ roll:dir * a, lanes:L });
+      if (rand() < 0.35 + 0.3 * d) dir = -dir; // flips without warning
+      else row({ roll:dir * a * 0.3 });
+    }
+    row({ roll:dir * a * 0.35 }); hazCommit(FULL);
+  },
+  // the road falls away in steps: roll off one ledge onto the next
+  steps(d) {
+    const n = 3 + rnd(2 + Math.round(d * 2));
+    gen.tp = 0.1; row();
+    for (let i = 0; i < n; i++) {
+      const s = speedAt(-gen.z), G = G_(), D = 1.6 + rand() * (2 + 2 * d), t = Math.sqrt(2 * D / G), gap = clamp(s * t * (0.35 + 0.25 * d), 2, 10);
+      gapRow(gap, D);
+      gen.pitch = 0.06;
+      const L = d > 0.35 && rand() < 0.5 ? FULL.map(() => rand() < 0.75 ? 1 : 0) : FULL; L[2] = 1; L[rnd(N)] = 1;
+      row({ pitch:0.06, lanes:L, gems:i === n - 1 ? [2] : [] });
+      row({ pitch:0.06, spikes:!zen() && d > 0.3 && rand() < 0.4 ? [rand() < 0.5 ? 0 : 4] : [] });
+    }
+    row(); hazCommit(FULL);
+  },
+  // walls of blocks with one gap that keeps moving: weave
+  zigzag(d) {
+    if (!hzPrev().ok) { row(); row(); }
+    const sp = speedAt(-gen.z), spacing = Math.max(1, Math.ceil(Math.max(11.5, sp * 0.32) / RL) - 1);
+    let o = gen.hzF ? gen.hzF.findIndex(v => v) : rnd(N); if (o < 0) o = 2;
+    const n = 4 + rnd(3) + Math.round(d * 3);
+    for (let i = 0; i < n; i++) {
+      o = clamp(o + (rand() < 0.5 ? -1 : 1), 0, N - 1);
+      const open = [o]; if (d < 0.5 && rand() < 0.7) open.push(clamp(o + (rand() < 0.5 ? -1 : 1), 0, N - 1));
+      const bl = FULL.map((v, k) => k).filter(k => !open.includes(k));
+      row({ blocks:bl.map(l => ({ lane:l, h:1.3 + rand() * 1.2 })), gems:[o] });
+      hazCommit(FULL.map((v, k) => open.includes(k) ? 1 : 0));
+      for (let j = 0; j < spacing; j++) row();
+    }
+  },
   slant(d) {
     const dir = rand() < 0.5 ? -1 : 1, mx = 0.2, st = mx / 3;
     for (let k = 1; k < 3; k++) row({ roll:dir * st * k });
@@ -1831,14 +1874,14 @@ function pickW(w, avoid) {
   return ks[0];
 }
 function chunk() {
-  const d = Math.min(1, (-gen.z + (mode === 'rush' ? 3000 : 0)) / 8000);
+  const d = Math.min(1, 0.15 + (-gen.z + (mode === 'rush' ? 3000 : 0)) / 5000);
   if (gen.n++ < 1) { for (let i = 0; i < 10; i++) row({ gems:i > 3 && i < 8 ? [2] : [] }); return; }
   if (MODES[mode].hoops) { hoopCourse(); return; }
   gen.tp = 0.14 + rand() * 0.18;
-  const wts = zen() ? Object.assign({}, map.w, { blocks:0, spikes:0, moving:0, spinner:0 }) : map.w;
+  const wts = zen() ? Object.assign({}, map.w, { blocks:0, spikes:0, moving:0, spinner:0, zigzag:0 }) : map.w;
   const t = pickW(wts, gen.last); gen.last = t;
   P[t](d);
-  const rest = 3 - Math.round(d), gl = rand() < 0.35 ? rnd(N) : -1;
+  const rest = d > 0.6 ? 1 : 2, gl = rand() < 0.35 ? rnd(N) : -1;
   for (let i = 0; i < rest; i++) row({ gems:gl >= 0 ? [gl] : [] });
   if (noteDue && state === 'play') { noteDue = false; placeNote(); }
 }
@@ -3278,7 +3321,7 @@ function buildWalk() {
     const sd = Math.random() < 0.5 ? -1 : 1, edge = Math.random() < 0.35, x = sd * (edge ? 3.0 + Math.random() * 1.6 : 3.2 + Math.pow(Math.random(), 1.4) * 17), z = WFIG - 30 + Math.random() * (WBACK - WFIG + 40), sc = 0.75 + Math.random() * 0.9;
     const v = 0.65 + Math.random() * 0.5; grassL.push({ m:place(x, 0, z, Math.random() * 6.28, sc * 1.2, sc * (0.7 + Math.random() * 0.9), sc * 1.2), c:c4.clone().setRGB(v * (0.9 + Math.random() * 0.2), v, v * 0.9) });
   }
-  inst(grassG, alphaMat(grassT, 0.16, 0.95), grassL, false);
+  inst(grassG, alphaMat(grassT, 0.1, 0.95), grassL, false);
 
   // ferns and low leafy brush at the tree line
   const leafT = cardTex(256, 256, (x, w, h) => {
@@ -3308,8 +3351,8 @@ function buildWalk() {
     bushL.push({ m:place(x, 0, z, Math.random() * 6.28, s, s * (0.7 + Math.random() * 0.6), s), c:c4.clone().setRGB(v, v, v * 0.9) }); }
   for (let i = 0, n = HQ ? 900 : 420; i < n; i++) { const sd = Math.random() < 0.5 ? -1 : 1, x = sd * (4 + Math.random() * 16), z = WFIG - 30 + Math.random() * (WBACK - WFIG + 40), s = 0.7 + Math.random() * 0.8, v = 0.7 + Math.random() * 0.4;
     fernL.push({ m:place(x, 0, z, Math.random() * 6.28, s, s, s), c:c4.clone().setRGB(v * 0.95, v, v * 0.85) }); }
-  inst(bushG, alphaMat(leafT, 0.03, 0.85), bushL, false);
-  inst(fernG, alphaMat(fernT, 0.06, 0.85), fernL, false);
+  inst(bushG, alphaMat(leafT, 0.012, 0.85), bushL, false);
+  inst(fernG, alphaMat(fernT, 0.025, 0.85), fernL, false);
 
   // pines: tapered trunk + whorls of drooping needle sprays, three shapes
   const needleT = cardTex(256, 128, (x, w, h) => {
@@ -3344,7 +3387,7 @@ function buildWalk() {
     for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(70,84,52,${Math.random() * 0.25})`; x.fillRect(Math.random() * s, s * 0.6 + Math.random() * s * 0.4, 10, 12); } }, [2, 3]);
   const trunkG = new THREE.CylinderGeometry(0.05, 0.24, 11.6, 9, 1); trunkG.translate(0, 5.8, 0);
   const trunkM = new THREE.MeshStandardMaterial({ map:barkT, normalMap:normalFrom(barkT, 3.5), color:0x6a625c, roughness:1 });
-  const needleM = alphaMat(needleT, 0.0035, 0.95), needleD = depthFor(needleT);
+  const needleM = alphaMat(needleT, 0.0009, 0.95), needleD = depthFor(needleT);
   const pines = [[], [], []], trunksL = [];
   const NT = HQ ? 640 : 380;
   for (let i = 0; i < NT; i++) {

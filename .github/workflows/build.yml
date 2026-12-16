@@ -46,6 +46,7 @@ jobs:
         run: |
           RES=android/app/src/main/res
           cp -r android-res/* $RES/   # icons, splash screens, icon background colour
+          cp android-src/MainActivity.java android/app/src/main/java/io/github/perion2023/rollout/MainActivity.java   # full screen
           sed -i "s/versionCode [0-9]*/versionCode $BUILD/" android/app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.$BUILD\"/" android/app/build.gradle
 
