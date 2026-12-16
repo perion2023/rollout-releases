@@ -1879,7 +1879,10 @@ function chunk() {
   if (MODES[mode].hoops) { hoopCourse(); return; }
   gen.tp = 0.14 + rand() * 0.18;
   const wts = zen() ? Object.assign({}, map.w, { blocks:0, spikes:0, moving:0, spinner:0, zigzag:0 }) : map.w;
-  const t = pickW(wts, gen.last); gen.last = t;
+  // tunnels, tubes and pipes: at least two open-road sections between them
+  const ENCL = ['tunnel', 'tube', 'barrel', 'halfpipe'];
+  const w2 = Object.assign({}, wts); if ((gen.encAgo ?? 9) < 2) for (const k of ENCL) w2[k] = 0;
+  const t = pickW(w2, gen.last); gen.last = t; gen.encAgo = ENCL.includes(t) ? 0 : (gen.encAgo ?? 9) + 1;
   P[t](d);
   const rest = d > 0.6 ? 1 : 2, gl = rand() < 0.35 ? rnd(N) : -1;
   for (let i = 0; i < rest; i++) row({ gems:gl >= 0 ? [gl] : [] });
