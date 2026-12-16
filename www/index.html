@@ -1502,10 +1502,10 @@ const P = {
     if (!hzPrev().ok) { row(); row(); }
     const sp = speedAt(-gen.z), spacing = Math.max(1, Math.ceil(Math.max(11.5, sp * 0.32) / RL) - 1);
     let o = gen.hzF ? gen.hzF.findIndex(v => v) : rnd(N); if (o < 0) o = 2;
-    const n = 4 + rnd(3) + Math.round(d * 3);
+    const n = 3 + rnd(2) + Math.round(d * 2);
     for (let i = 0; i < n; i++) {
       o = clamp(o + (rand() < 0.5 ? -1 : 1), 0, N - 1);
-      const open = [o]; if (d < 0.5 && rand() < 0.7) open.push(clamp(o + (rand() < 0.5 ? -1 : 1), 0, N - 1));
+      const open = [o]; if (d < 0.6 || rand() < 0.5) open.push(clamp(o + (rand() < 0.5 ? -1 : 1), 0, N - 1));
       const bl = FULL.map((v, k) => k).filter(k => !open.includes(k));
       row({ blocks:bl.map(l => ({ lane:l, h:1.3 + rand() * 1.2 })), gems:[o] });
       hazCommit(FULL.map((v, k) => open.includes(k) ? 1 : 0));
@@ -1554,12 +1554,12 @@ const P = {
         if (i === 3) o.flip = -1;
         else if (i === n - 3) o.flip = 1;
         else if (i > 10 && i < n - 5) { // a calm stretch right after flipping
-          if (!zen() && i - lastRed >= 3 && rand() < 0.25 + 0.15 * d) { o.red = [rand() < 0.5 ? 3 : 5]; lastRed = i; }
+          if (!zen() && i - lastRed >= 6 && rand() < 0.2 + 0.1 * d) { o.red = [rand() < 0.5 ? 3 : 5]; lastRed = i; }
           else if (rand() < 0.5) o.gemsCeil = [1 + rnd(3)];
         }
       } else if (i > 1 && i < n - 1) {
         const r = rand();
-        if (!zen() && i - lastRed >= 3 && r < 0.28 + 0.15 * d) { o.red = [rand() < 0.5 ? 1 : 7]; lastRed = i; }
+        if (!zen() && i - lastRed >= 6 && r < 0.2 + 0.1 * d) { o.red = [rand() < 0.5 ? 1 : 7]; lastRed = i; }
         else if (r < 0.55 + 0.1 * d) o.boost = [2];
         else o.gems = [1 + rnd(3)];
       }
