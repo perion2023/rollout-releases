@@ -72,13 +72,67 @@ jobs:
           $BT/apksigner verify Rollout-1.0.$BUILD.apk
           rm key.jks
 
-      - name: Publish release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: Rollout-1.0.${{ github.run_number }}.apk
+
+  exe:
+    name: Windows EXE
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    env:
+      BUILD: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Copy the game in and stamp the version
+        run: |
+          rm -rf app && cp -r ../www app
+          echo "{ \"build\": $BUILD }" > app/version.json
+          npm pkg set version="1.0.$BUILD"
+
+      - name: Build
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win portable --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe
+          path: desktop/dist/Rollout-1.0.${{ github.run_number }}.exe
+
+  release:
+    name: Publish release
+    needs: [apk, exe]
+    runs-on: ubuntu-latest
+    env:
+      BUILD: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-$BUILD" "Rollout-1.0.$BUILD.apk" \
+          gh release create "build-$BUILD" out/Rollout-1.0.$BUILD.apk out/Rollout-1.0.$BUILD.exe \
             --title "Rollout 1.0.$BUILD" \
-            --notes "Download **Rollout-1.0.$BUILD.apk** below and open it on your Android phone to install or update. Installed copies show an Update bar on launch when a newer build is out." \
+            --notes "**Android:** download Rollout-1.0.$BUILD.apk on your phone and open it to install or update.
+          **Windows:** download Rollout-1.0.$BUILD.exe and run it. No install needed.
+
+          Installed copies show an Update bar on launch when a newer build is out." \
             --latest
 
   web:

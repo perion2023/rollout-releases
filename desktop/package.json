@@ -1,0 +1,21 @@
+{
+  "name": "rollout",
+  "productName": "Rollout",
+  "version": "1.0.0",
+  "description": "Rollout for Windows",
+  "main": "main.js",
+  "author": "Rollout",
+  "private": true,
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "io.github.perion2023.rollout",
+    "productName": "Rollout",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "app/**/*"],
+    "win": { "target": "portable", "icon": "build/icon.png" },
+    "portable": { "artifactName": "Rollout-${version}.exe" }
+  }
+}
