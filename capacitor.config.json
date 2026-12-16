@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.perion2023.rollout",
+  "appName": "Rollout",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "android": { "allowMixedContent": false }
+}

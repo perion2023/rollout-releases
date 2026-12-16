@@ -1,0 +1,103 @@
+name: Build Rollout
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    name: Android APK
+    runs-on: ubuntu-latest
+    env:
+      BUILD: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Capacitor
+        run: npm ci
+
+      - name: Stamp build number
+        run: echo "{ \"build\": $BUILD }" > www/version.json
+
+      - name: Create Android project
+        run: npx cap add android
+
+      - name: App icon, splash screen and version
+        run: |
+          RES=android/app/src/main/res
+          cp -r android-res/* $RES/
+          sed -i 's/#FFFFFF/#000000/I' $RES/values/ic_launcher_background.xml || true
+          for f in $(find $RES -name 'splash.png'); do
+            size=$(identify -format '%wx%h' "$f")
+            convert assets/splash.png -resize "${size}^" -gravity center -extent "$size" "$f"
+          done
+          sed -i "s/versionCode [0-9]*/versionCode $BUILD/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.$BUILD\"/" android/app/build.gradle
+
+      - name: Copy game into the app
+        run: npx cap sync android
+
+      - name: Build
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Sign
+        env:
+          KEYSTORE_B64: ${{ secrets.ROLLOUT_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.ROLLOUT_KEYSTORE_PASS }}
+        run: |
+          # The same key must sign every build, or Android refuses to install updates.
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > key.jks; PASS="$KEYSTORE_PASS";
+          else cp signing/rollout.keystore key.jks; PASS=rolloutgame; fi
+          BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
+          $BT/zipalign -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          $BT/apksigner sign --ks key.jks --ks-key-alias rollout --ks-pass pass:$PASS --key-pass pass:$PASS --out Rollout-1.0.$BUILD.apk aligned.apk
+          $BT/apksigner verify Rollout-1.0.$BUILD.apk
+          rm key.jks
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-$BUILD" "Rollout-1.0.$BUILD.apk" \
+            --title "Rollout 1.0.$BUILD" \
+            --notes "Download **Rollout-1.0.$BUILD.apk** below and open it on your Android phone to install or update. Installed copies show an Update bar on launch when a newer build is out." \
+            --latest
+
+  web:
+    name: Web version (GitHub Pages)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "{ \"build\": ${{ github.run_number }} }" > www/version.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+      - id: deploy
+        uses: actions/deploy-pages@v4
